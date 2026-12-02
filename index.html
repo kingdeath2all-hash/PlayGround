@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pokémon Trail</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#17243f;--red:#ef4b58;--yellow:#ffd44d;--blue:#4a77bd}
+body{margin:0;background:#dce9ea;font-family:"Trebuchet MS",Arial,sans-serif;color:var(--ink);overflow:hidden;touch-action:none}
+#game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#82c84a}
+#world{position:absolute;inset:0;image-rendering:pixelated;image-rendering:crisp-edges}
+canvas{display:block}
+#topbar{position:absolute;z-index:5;left:12px;right:12px;top:10px;height:58px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.panel{background:rgba(255,255,255,.94);border:3px solid #263858;border-radius:13px;box-shadow:0 5px 0 rgba(38,56,88,.18);pointer-events:auto}
+#stats{padding:7px 14px 6px;min-width:210px}.eyebrow{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1.5px;color:#75839b}#trainerName{font-weight:900;font-size:16px}.resource{display:inline-flex;gap:5px;align-items:center;margin-left:10px;font-weight:900;color:#ec9b22}.resource.badge{color:#4d61a7}
+#menuBtn{width:48px;height:48px;border:0;border-radius:50%;background:#263858;color:white;font-size:25px;cursor:pointer;pointer-events:auto}
+#toast{position:absolute;z-index:8;left:50%;top:86px;transform:translate(-50%,-20px);background:#263858;color:white;border-radius:20px;padding:10px 16px;font-weight:900;opacity:0;transition:.25s;pointer-events:none}.show{opacity:1!important;transform:translate(-50%,0)!important}
+#dpad{position:absolute;z-index:6;left:18px;bottom:18px;width:150px;height:150px;display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);opacity:.88} 
+.d{border:3px solid #263858;background:rgba(255,255,255,.92);font-size:24px;font-weight:900;color:#263858;border-radius:10px;cursor:pointer;user-select:none}.d:active{background:#ffd44d}.d.up{grid-column:2}.d.left{grid-row:2;grid-column:1}.d.right{grid-row:2;grid-column:3}.d.down{grid-row:3;grid-column:2}
+#aBtn{position:absolute;z-index:6;right:26px;bottom:35px;width:78px;height:78px;border-radius:50%;border:5px solid #263858;background:#ef4b58;color:white;font-size:22px;font-weight:900;box-shadow:0 7px 0 #b52f3b;cursor:pointer}#aBtn:active{transform:translateY(5px);box-shadow:0 2px 0 #b52f3b}
+#battle{position:absolute;z-index:20;inset:0;background:linear-gradient(#91d3df 0 58%,#72ba55 58%);display:none}
+#battle.open{display:block}.arena{position:absolute;inset:0}.enemy,.ally{position:absolute;width:220px;height:220px}.enemy{right:11%;top:8%}.ally{left:10%;bottom:17%}
+.monster{width:100%;height:100%;filter:drop-shadow(0 12px 7px rgba(38,56,88,.22));animation:float 1.8s ease-in-out infinite}@keyframes float{50%{transform:translateY(-7px)}}
+.hpbox{position:absolute;width:230px;background:rgba(255,255,255,.96);border:4px solid #263858;border-radius:12px;padding:8px 12px}.hpbox.enemyhp{right:28px;top:28px}.hpbox.allyhp{left:28px;bottom:182px}.hpname{font-weight:900}.hprow{display:flex;align-items:center;gap:6px;margin-top:5px}.hplabel{font-size:11px;font-weight:900}.hptrack{height:10px;background:#d7dfdf;border-radius:8px;flex:1;overflow:hidden}.hpfill{height:100%;background:#55c66b;border-radius:8px;transition:.35s}
+#battleText{position:absolute;left:28px;right:28px;bottom:28px;height:118px;background:white;border:5px solid #263858;border-radius:16px;padding:14px 18px;font-weight:900;font-size:20px;z-index:3}.actions{position:absolute;right:18px;bottom:18px;display:none;grid-template-columns:repeat(2,150px);gap:8px}.actions.show{display:grid}.move{height:48px;border:3px solid #263858;border-radius:12px;background:#fff;font-weight:900;font-size:15px;color:#263858;cursor:pointer}.move:hover{background:#ffd44d}.move[data-type="catch"]{background:#ef4b58;color:white}
+#menu{position:absolute;z-index:30;right:12px;top:78px;width:230px;background:white;border:4px solid #263858;border-radius:14px;padding:10px;display:none}.menu.open{display:block}.menu h3{margin:4px 8px 10px}.teamrow{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #dfe5e5}.teamrow:last-child{border:0}.heal{width:100%;height:42px;margin-top:8px;border:0;border-radius:9px;background:#263858;color:white;font-weight:900;cursor:pointer}
+#title{position:absolute;z-index:40;inset:0;background:linear-gradient(135deg,#314d9c,#58b9cf);display:flex;align-items:center;justify-content:center}.titlecard{text-align:center;color:white}.titlecard h1{font-size:52px;line-height:.9;margin:10px;text-shadow:0 5px 0 #263858}.titlecard h1 span{color:#ffd44d}.balllogo{width:100px;height:100px;margin:auto;border:8px solid #263858;border-radius:50%;background:linear-gradient(#ef4b58 0 43%,#263858 43% 52%,white 52%);position:relative}.balllogo:after{content:"";position:absolute;width:28px;height:28px;border:7px solid #263858;background:white;border-radius:50%;left:28px;top:28px}.startbtn{margin-top:24px;border:5px solid #263858;border-radius:14px;padding:13px 34px;background:#ffd44d;font-size:20px;font-weight:900;color:#263858;cursor:pointer;box-shadow:0 7px 0 #263858}
+@media(max-width:700px),(max-height:650px){#dpad{transform:scale(.78);transform-origin:left bottom}.enemy{width:150px;height:150px;right:4%;top:11%}.ally{width:170px;height:170px;left:3%;bottom:20%}.hpbox{width:190px}.hpbox.enemyhp{right:10px}.hpbox.allyhp{left:10px;bottom:145px}#battleText{font-size:16px;height:98px}.actions{grid-template-columns:repeat(2,120px);bottom:14px}.move{height:42px}.titlecard h1{font-size:40px}}
+</style></head>
+<body><div id="game"><canvas id="world"></canvas>
+<div id="topbar"><div id="stats" class="panel"><div class="eyebrow">Trainer</div><div><span id="trainerName">Leaf</span><span class="resource">◉ <span id="coins">0</span></span><span class="resource badge">● <span id="balls">5</span></span></div></div><button id="menuBtn" class="panel">☰</button></div>
+<div id="toast"></div><div id="dpad"><button class="d up" data-dir="up">▲</button><button class="d left" data-dir="left">◀</button><button class="d right" data-dir="right">▶</button><button class="d down" data-dir="down">▼</button></div><button id="aBtn">A</button>
+<div id="menu" class="menu"><h3>Your Team</h3><div id="team"></div><button id="heal" class="heal">Rest at Camp</button></div>
+<div id="battle"><div class="arena"><div class="hpbox enemyhp"><div class="hpname" id="enemyName">Wild Pippo</div><div class="hprow"><span class="hplabel">HP</span><div class="hptrack"><div class="hpfill" id="enemyHp"></div></div></div></div><div class="enemy" id="enemySprite"></div><div class="hpbox allyhp"><div class="hpname" id="allyName">Spriglet</div><div class="hprow"><span class="hplabel">HP</span><div class="hptrack"><div class="hpfill" id="allyHp"></div></div></div></div><div class="ally" id="allySprite"></div></div><div id="battleText">A wild monster appeared!</div><div class="actions" id="actions"><button class="move" data-action="tackle">Tackle</button><button class="move" data-action="special">Leaf Burst</button><button class="move" data-action="catch" id="catchBtn">Throw Ball</button><button class="move" data-action="run">Run</button></div></div>
+<div id="title"><div class="titlecard"><div class="balllogo"></div><h1>POCKET<br><span>MONSTERS</span></h1><p>Explore · Battle · Catch</p><button class="startbtn" id="start">START ADVENTURE</button></div></div></div>
+<script>
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');let W,H,keys={},t=0,last=0;
+const world={w:1800,h:1200};let player={x:900,y:600,dir:'down',step:0};let coins=0,balls=5;
+const team=[{name:'Spriglet',type:'leaf',hp:32,max:32,level:5},{name:'Emberoo',type:'fire',hp:28,max:28,level:4}];
+const monsters=[{name:'Pippo',type:'leaf',hp:20,max:20},{name:'Flairo',type:'fire',hp:22,max:22},{name:'Bubbly',type:'water',hp:24,max:24},{name:'Rockit',type:'rock',hp:26,max:26}];
+function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight}addEventListener('resize',resize);resize();
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function circle(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function drawMonster(type,x,y,s=1,flip=false){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.scale(s,s);
+ if(type==='leaf'){circle(0,20,42,'#65b94d');circle(-29,-10,25,'#72ca58');circle(29,-10,25,'#72ca58');rect(-8,-48,16,28,'#4e963d');circle(-30,-48,17,'#7fca55');circle(30,-48,17,'#5db44a');circle(-14,18,5,'#263858');circle(14,18,5,'#263858');}
+ else if(type==='fire'){circle(0,18,38,'#f09a42');circle(-28,4,20,'#f06d3d');circle(28,4,20,'#f06d3d');circle(0,-30,24,'#ffd44d');circle(-12,15,4,'#263858');circle(12,15,4,'#263858');}
+ else if(type==='water'){circle(0,18,40,'#66b9df');circle(-31,-2,23,'#83cdea');circle(31,-2,23,'#83cdea');circle(0,-35,18,'#8fd8ea');circle(-12,15,4,'#263858');circle(12,15,4,'#263858');}
+ else {circle(0,18,42,'#a78e72');circle(-29,-7,25,'#bda78d');circle(29,-7,25,'#bda78d');circle(0,-40,22,'#d1bd9c');circle(-12,15,4,'#263858');circle(12,15,4,'#263858')}
+ ctx.restore()}
+function drawTrainer(x,y){ctx.save();ctx.translate(x,y);circle(0,-27,15,'#f1b889');rect(-15,-10,30,38,'#ef4b58');rect(-20,25,12,26,'#263858');rect(8,25,12,26,'#263858');circle(0,-40,22,'#263858');rect(-21,-42,42,8,'#263858');rect(-12,-46,24,7,'#ffd44d');ctx.restore()}
+const trees=[];for(let i=0;i<150;i++){let x=(i*137)%world.w,y=(i*93+40)%world.h;if(Math.abs(x-player.x)>100||Math.abs(y-player.y)>100)trees.push({x,y})}
+function worldPos(){let x=player.x-W/2,y=player.y-H/2;x=Math.max(0,Math.min(world.w-W,x));y=Math.max(0,Math.min(world.h-H,y));return{x,y}}
+function draw(){t+=.016;let cam=worldPos(),px=player.x-cam.x,py=player.y-cam.y;
+ ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-cam.x,-cam.y);rect(0,0,world.w,world.h,'#82c84a');
+ // paths
+ ctx.fillStyle='#dccb91';ctx.beginPath();ctx.moveTo(660,0);ctx.bezierCurveTo(760,280,620,470,760,700);ctx.bezierCurveTo(880,910,790,1050,820,1200);ctx.lineTo(980,1200);ctx.bezierCurveTo(930,980,1040,820,900,620);ctx.bezierCurveTo(760,420,900,220,840,0);ctx.closePath();ctx.fill();
+ // water pond
+ circle(1450,300,190,'#55afd1');circle(1450,300,145,'#72c8df');circle(1420,270,20,'rgba(255,255,255,.3)');
+ // camp
+ rect(110,680,380,220,'#e5d49a');rect(220,710,130,130,'#edb85f');triangle(185,710,350,710,268,620,'#ef4b58');rect(260,770,50,70,'#8b5a3c');
+ for(let i=0;i<18;i++){let x=420+(i*71)%260,y=735+(i*47)%130;circle(x,y,30,'#d8dd67')}
+ trees.forEach(o=>{circle(o.x,o.y+35,24,'#664d38');circle(o.x-20,o.y-5,30,'#4f9f3e');circle(o.x+20,o.y-8,28,'#62b84a');circle(o.x,o.y-28,34,'#72c85a')});
+ // flowers/rocks
+ for(let i=0;i<70;i++){let x=(i*263)%world.w,y=(i*179+90)%world.h;circle(x,y,3,i%3?'#fff':'#ffd44d')}
+ drawTrainer(player.x,player.y);ctx.restore();
+ requestAnimationFrame(loop)}
+function triangle(x1,y1,x2,y2,x3,y3,c){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.closePath();ctx.fillStyle=c;ctx.fill()}
+function move(){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);if(dx||dy){let sp=3.2;if(dx)player.dir=dx>0?'right':'left';if(dy)player.dir=dy>0?'down':'up';player.x=Math.max(20,Math.min(world.w-20,player.x+dx*sp));player.y=Math.max(20,Math.min(world.h-20,player.y+dy*sp));player.step+=.2;if(Math.random()<.0025)startBattle()}}
+function loop(now){let dt=now-last;last=now;move();draw()}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='arrowup'||k==='w')keys.up=1;if(k==='arrowdown'||k==='s')keys.down=1;if(k==='arrowleft'||k==='a')keys.left=1;if(k==='arrowright'||k==='d')keys.right=1;if(k===' '||k==='enter')aAction();e.preventDefault()});addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowup'||k==='w')keys.up=0;if(k==='arrowdown'||k==='s')keys.down=0;if(k==='arrowleft'||k==='a')keys.left=0;if(k==='arrowright'||k==='d')keys.right=0});
+document.querySelectorAll('.d').forEach(b=>{let d=b.dataset.dir;b.addPointerCapture&&b.addEventListener('pointerdown',e=>{keys[d]=1;e.preventTarget=1});b.addEventListener('pointerup',()=>keys[d]=0);b.addEventListener('pointerleave',()=>keys[d]=0)});
+function toast(msg){let el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1500)}
+let battle=null,busy=false;
+function startBattle(){if(document.getElementById('battle').classList.contains('open')||busy)return;busy=true;setTimeout(()=>{busy=false;let m=monsters[Math.floor(Math.random()*monsters.length)];battle={enemy:{...m},ally:team[0]};document.getElementById('enemyName').textContent='Wild '+m.name;document.getElementById('allyName').textContent=battle.ally.name;drawBattleSprite();document.getElementById('battle').classList.add('open');document.getElementById('actions').classList.remove('show');document.getElementById('battleText').textContent='A wild '+m.name+' appeared!';setTimeout(()=>{document.getElementById('actions').classList.add('show');document.getElementById('battleText').textContent='What will '+battle.ally.name+' do?'},700)},350)}
+function drawBattleSprite(){document.getElementById('enemySprite').innerHTML=svgMonster(battle.enemy.type);document.getElementById('allySprite').innerHTML=svgMonster(battle.ally.type)}
+function svgMonster(type){let main=type==='leaf'?'#65b94d':type==='fire'?'#ef9a42':type==='water'?'#66b9df':'#a78e72',dark=type==='leaf'?'#4e963d':type==='fire'?'#d96d37':type==='water'?'#4d93c2':'#806a56';return `<svg class="monster" viewBox="0 0 220 220"><ellipse cx="110" cy="190" rx="70" ry="12" fill="rgba(38,56,88,.18)"/><ellipse cx="110" cy="130" rx="58" ry="62" fill="${main}"/><circle cx="63" cy="100" rx="29" fill="${dark}"/><circle cx="157" cy="100" rx="29" fill="${dark}"/><circle cx="110" cy="64" rx="36" fill="${main}"/><circle cx="94" cy="128" r="6" fill="#263858"/><circle cx="126" cy="128" r="6" fill="#263858"/><path d="M94 151 Q110 166 126 151" fill="none" stroke="#263858" stroke-width="5"/>${type==='leaf'?'<path d="M110 43 L110 20 M110 28 Q74 12 76 0 Q105 2 110 28 M110 28 Q146 12 144 0 Q115 2 110 28" fill="#79cf55" stroke="#263858" stroke-width="3"/>':type==='fire'?'<path d="M110 54 Q76 30 110 8 Q144 30 110 54" fill="#ffd44d"/>':''}</svg>`}
+function updateHp(){document.getElementById('enemyHp').style.width=(battle.enemy.hp/battle.enemy.max*100)+'%';document.getElementById('allyHp').style.width=(battle.ally.hp/battle.ally.max*100)+'%'}
+function battleAction(action){if(!battle)return;let text=document.getElementById('battleText'),actions=document.getElementById('actions');actions.classList.remove('show');
+ if(action==='run'){text.textContent='Got away safely!';setTimeout(closeBattle,900)}
+ else if(action==='catch'){if(balls<=0){text.textContent='No Poké Balls left!';setTimeout(()=>actions.classList.add('show'),700);return}balls--;updateUI();let chance=.45+(battle.enemy.max-battle.enemy.hp)/battle.enemy.max*.45;if(Math.random()<chance){text.textContent=battle.enemy.name+' joined your team!';team.push({...battle.enemy,hp:battle.enemy.max,level:3});updateTeam();setTimeout(closeBattle,1000)}else{text.textContent='Oh no! '+battle.enemy.name+' broke free!';setTimeout(enemyTurn,900)}}
+ else{let dmg=action==='special'?9:5+Math.floor(Math.random()*4);battle.enemy.hp=Math.max(0,battle.enemy.hp-dmg);updateHp();text.textContent=battle.ally.name+' used '+(action==='special'?'Leaf Burst':'Tackle')+'!';if(battle.enemy.hp<=0){text.textContent='Wild '+battle.enemy.name+' fainted!';coins+=12;updateUI();setTimeout(closeBattle,1000)}else setTimeout(enemyTurn,900)}}
+function enemyTurn(){if(!battle)return;let dmg=3+Math.floor(Math.random()*5);battle.ally.hp=Math.max(0,battle.ally.hp-dmg);updateHp();document.getElementById('battleText').textContent='Wild '+battle.enemy.name+' attacked!';if(battle.ally.hp<=0){document.getElementById('battleText').textContent=battle.ally.name+' needs rest!';setTimeout(closeBattle,1000)}else setTimeout(()=>{document.getElementById('actions').classList.add('show');document.getElementById('battleText').textContent='What will '+battle.ally.name+' do?'},800)}
+function closeBattle(){document.getElementById('battle').classList.remove('open');battle=null}
+function updateTeam(){document.getElementById('team').innerHTML=team.map(m=>`<div class="teamrow"><strong>${m.name}</strong><span>Lv ${m.level||5} · ${m.hp}/${m.max} HP</span></div>`).join('')}
+function updateUI(){document.getElementById('coins').textContent=coins;document.getElementById('balls').textContent=balls;updateTeam()}
+function aAction(){if(player.x>190&&player.x<510&&player.y>650&&player.y<940){balls+=2;toast('You found 2 Poké Balls!');player.y+=30}else toast('Explore the tall grass to find monsters!')}
+document.querySelectorAll('.move').forEach(b=>b.onclick=()=>battleAction(b.dataset.action));document.getElementById('aBtn').onclick=aAction;
+document.getElementById('menuBtn').onclick=()=>document.getElementById('menu').classList.toggle('open');document.getElementById('heal').onclick=()=>{team.forEach(m=>m.hp=m.max);balls=Math.max(balls,3);coins+=0;updateUI();toast('Your team is fully rested!')};
+document.getElementById('start').onclick=()=>{document.getElementById('title').style.display='none';toast('Explore the green trail!')};updateTeam();requestAnimationFrame(loop);
+</script></body></html>
